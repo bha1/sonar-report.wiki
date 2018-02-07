@@ -1,0 +1,650 @@
+		RestTemplate template = new RestTemplate();
+		template.setRequestFactory(new SimpleClientHttpRequestFactory());
+		try {
+			String firstPageQueryParams = "&p=1&ps=1";
+			ResponseEntity<String> response = template.getForEntity(
+					"http://ip/sonarqube/api/issues/search?componentRoots=projectname&statuses=OPEN,REOPENED"
+							+ firstPageQueryParams,
+					String.class);
+			ObjectMapper mapper = new ObjectMapper();
+			SonarResponse obj = mapper.readValue(response.getBody(), SonarResponse.class);
+			// System.out.println("restcall completed");
+			Integer numberOfPages = (obj.getTotal()/100)+1;
+
+			XSSFWorkbook workbook = new XSSFWorkbook();
+			XSSFSheet sheet = workbook.createSheet("report");
+			ArrayList<String> list = new ArrayList<>();
+			String[][] arr = new String[obj.getTotal()+1][6];
+			arr[0][0] = ("Component Id");
+			arr[0][1] = ("Severity");
+			arr[0][2] = ("Status");
+			arr[0][3] = ("Resolution");
+			arr[0][4] = ("Component");
+			arr[0][5] = ("Message");
+			String queryParamsPre = "&p=";
+			String queryParamsPost = "&ps=100";
+			int i =1;
+			for (int j = 1; j <= numberOfPages; j++) {
+				response = template.getForEntity(
+						"http://ip/sonarqube/api/issues/search?componentRoots=projectname&statuses=OPEN,REOPENED"
+								+ queryParamsPre + j ,
+						String.class);
+				obj = mapper.readValue(response.getBody(), SonarResponse.class);
+				
+				for(Issue issue : obj.getIssues()){
+					arr[i][0] = (String.valueOf(issue.getComponentId()));
+					arr[i][1] = (issue.getSeverity());
+					arr[i][2] = (issue.getStatus());
+					arr[i][3] = (issue.getResolution());
+					arr[i][4] = (issue.getComponent());
+					arr[i][5] = (issue.getMessage());
+					System.out.println(i++);
+				}
+			}
+			// TODO sdsfdsfdsfsdfsdfsdfsdfsdf
+			writeRecordSetToSheet(arr, sheet);
+			writeSheetToDisk(workbook);
+		} catch (RestClientException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (JsonParseException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (JsonMappingException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+
+
+
+
+
+app over --------------------------------
+
+package report;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class SonarResponse {
+private Integer total;
+private Integer p;
+private Integer ps;
+private Paging paging;
+private Issue[] issues;
+private Component[] components;
+/**
+ * @return the total
+ */
+public Integer getTotal() {
+	return total;
+}
+/**
+ * @param total the total to set
+ */
+public void setTotal(Integer total) {
+	this.total = total;
+}
+/**
+ * @return the p
+ */
+public Integer getP() {
+	return p;
+}
+/**
+ * @param p the p to set
+ */
+public void setP(Integer p) {
+	this.p = p;
+}
+/**
+ * @return the ps
+ */
+public Integer getPs() {
+	return ps;
+}
+/**
+ * @param ps the ps to set
+ */
+public void setPs(Integer ps) {
+	this.ps = ps;
+}
+/**
+ * @return the paging
+ */
+public Paging getPaging() {
+	return paging;
+}
+/**
+ * @param paging the paging to set
+ */
+public void setPaging(Paging paging) {
+	this.paging = paging;
+}
+/**
+ * @return the issues
+ */
+public Issue[] getIssues() {
+	return issues;
+}
+/**
+ * @param issues the issues to set
+ */
+public void setIssues(Issue[] issues) {
+	this.issues = issues;
+}
+/**
+ * @return the components
+ */
+public Component[] getComponents() {
+	return components;
+}
+/**
+ * @param components the components to set
+ */
+public void setComponents(Component[] components) {
+	this.components = components;
+}
+
+
+}
+
+
+sonar report ----------------
+
+package report;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Issue {
+	private String key;
+	private String rule;
+	private String severity;
+	private String component;
+	private Integer componentId;
+	private String project;
+	private TextRange textRange;
+	private Object[] flows;
+	private String resolution;
+	private String status;
+	private String message;
+	private String author;
+	private Object[] tags;
+	private String creationDate;
+	private String updateDate;
+	private String closeDate;
+	private String type;
+	/**
+	 * @return the key
+	 */
+	public String getKey() {
+		return key;
+	}
+	/**
+	 * @param key the key to set
+	 */
+	public void setKey(String key) {
+		this.key = key;
+	}
+	/**
+	 * @return the rule
+	 */
+	public String getRule() {
+		return rule;
+	}
+	/**
+	 * @param rule the rule to set
+	 */
+	public void setRule(String rule) {
+		this.rule = rule;
+	}
+	/**
+	 * @return the severity
+	 */
+	public String getSeverity() {
+		return severity;
+	}
+	/**
+	 * @param severity the severity to set
+	 */
+	public void setSeverity(String severity) {
+		this.severity = severity;
+	}
+	/**
+	 * @return the component
+	 */
+	public String getComponent() {
+		return component;
+	}
+	/**
+	 * @param component the component to set
+	 */
+	public void setComponent(String component) {
+		this.component = component;
+	}
+	/**
+	 * @return the componentId
+	 */
+	public Integer getComponentId() {
+		return componentId;
+	}
+	/**
+	 * @param componentId the componentId to set
+	 */
+	public void setComponentId(Integer componentId) {
+		this.componentId = componentId;
+	}
+	/**
+	 * @return the project
+	 */
+	public String getProject() {
+		return project;
+	}
+	/**
+	 * @param project the project to set
+	 */
+	public void setProject(String project) {
+		this.project = project;
+	}
+	/**
+	 * @return the textRange
+	 */
+	public TextRange getTextRange() {
+		return textRange;
+	}
+	/**
+	 * @param textRange the textRange to set
+	 */
+	public void setTextRange(TextRange textRange) {
+		this.textRange = textRange;
+	}
+	/**
+	 * @return the flows
+	 */
+	public Object[] getFlows() {
+		return flows;
+	}
+	/**
+	 * @param flows the flows to set
+	 */
+	public void setFlows(Object[] flows) {
+		this.flows = flows;
+	}
+	/**
+	 * @return the resolution
+	 */
+	public String getResolution() {
+		return resolution;
+	}
+	/**
+	 * @param resolution the resolution to set
+	 */
+	public void setResolution(String resolution) {
+		this.resolution = resolution;
+	}
+	/**
+	 * @return the status
+	 */
+	public String getStatus() {
+		return status;
+	}
+	/**
+	 * @param status the status to set
+	 */
+	public void setStatus(String status) {
+		this.status = status;
+	}
+	/**
+	 * @return the message
+	 */
+	public String getMessage() {
+		return message;
+	}
+	/**
+	 * @param message the message to set
+	 */
+	public void setMessage(String message) {
+		this.message = message;
+	}
+	/**
+	 * @return the author
+	 */
+	public String getAuthor() {
+		return author;
+	}
+	/**
+	 * @param author the author to set
+	 */
+	public void setAuthor(String author) {
+		this.author = author;
+	}
+	/**
+	 * @return the tags
+	 */
+	public Object[] getTags() {
+		return tags;
+	}
+	/**
+	 * @param tags the tags to set
+	 */
+	public void setTags(Object[] tags) {
+		this.tags = tags;
+	}
+	/**
+	 * @return the creationDate
+	 */
+	public String getCreationDate() {
+		return creationDate;
+	}
+	/**
+	 * @param creationDate the creationDate to set
+	 */
+	public void setCreationDate(String creationDate) {
+		this.creationDate = creationDate;
+	}
+	/**
+	 * @return the updateDate
+	 */
+	public String getUpdateDate() {
+		return updateDate;
+	}
+	/**
+	 * @param updateDate the updateDate to set
+	 */
+	public void setUpdateDate(String updateDate) {
+		this.updateDate = updateDate;
+	}
+	/**
+	 * @return the closeDate
+	 */
+	public String getCloseDate() {
+		return closeDate;
+	}
+	/**
+	 * @param closeDate the closeDate to set
+	 */
+	public void setCloseDate(String closeDate) {
+		this.closeDate = closeDate;
+	}
+	/**
+	 * @return the type
+	 */
+	public String getType() {
+		return type;
+	}
+	/**
+	 * @param type the type to set
+	 */
+	public void setType(String type) {
+		this.type = type;
+	}
+	
+}
+
+
+issue -------
+
+
+package report;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Paging {
+private Integer pageIndex;
+private Integer pageSize;
+private Integer total;
+//TODO:dsfdfsdfsdfsdfsdf
+/**
+ * @return the pageIndex
+ */
+public Integer getPageIndex() {
+	return pageIndex;
+}
+/**
+ * @param pageIndex the pageIndex to set
+ */
+public void setPageIndex(Integer pageIndex) {
+	this.pageIndex = pageIndex;
+}
+/**
+ * @return the pageSize
+ */
+public Integer getPageSize() {
+	return pageSize;
+}
+/**
+ * @param pageSize the pageSize to set
+ */
+public void setPageSize(Integer pageSize) {
+	this.pageSize = pageSize;
+}
+/**
+ * @return the total
+ */
+public Integer getTotal() {
+	return total;
+}
+/**
+ * @param total the total to set
+ */
+public void setTotal(Integer total) {
+	this.total = total;
+}
+
+}
+
+
+paging -------
+
+package report;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Component {
+private Integer id;	
+private String key;
+private String uuid;
+private Boolean enabled;
+private String qualifier;
+private String name;
+private String longName;
+private String path;
+private Integer projectId;
+private Integer subProjectId;
+/**
+ * @return the id
+ */
+public Integer getId() {
+	return id;
+}
+/**
+ * @param id the id to set
+ */
+public void setId(Integer id) {
+	this.id = id;
+}
+/**
+ * @return the key
+ */
+public String getKey() {
+	return key;
+}
+/**
+ * @param key the key to set
+ */
+public void setKey(String key) {
+	this.key = key;
+}
+/**
+ * @return the uuid
+ */
+public String getUuid() {
+	return uuid;
+}
+/**
+ * @param uuid the uuid to set
+ */
+public void setUuid(String uuid) {
+	this.uuid = uuid;
+}
+/**
+ * @return the enabled
+ */
+public Boolean getEnabled() {
+	return enabled;
+}
+/**
+ * @param enabled the enabled to set
+ */
+public void setEnabled(Boolean enabled) {
+	this.enabled = enabled;
+}
+/**
+ * @return the qualifier
+ */
+public String getQualifier() {
+	return qualifier;
+}
+/**
+ * @param qualifier the qualifier to set
+ */
+public void setQualifier(String qualifier) {
+	this.qualifier = qualifier;
+}
+/**
+ * @return the name
+ */
+public String getName() {
+	return name;
+}
+/**
+ * @param name the name to set
+ */
+public void setName(String name) {
+	this.name = name;
+}
+/**
+ * @return the longName
+ */
+public String getLongName() {
+	return longName;
+}
+/**
+ * @param longName the longName to set
+ */
+public void setLongName(String longName) {
+	this.longName = longName;
+}
+/**
+ * @return the path
+ */
+public String getPath() {
+	return path;
+}
+/**
+ * @param path the path to set
+ */
+public void setPath(String path) {
+	this.path = path;
+}
+/**
+ * @return the projectId
+ */
+public Integer getProjectId() {
+	return projectId;
+}
+/**
+ * @param projectId the projectId to set
+ */
+public void setProjectId(Integer projectId) {
+	this.projectId = projectId;
+}
+/**
+ * @return the subProjectId
+ */
+public Integer getSubProjectId() {
+	return subProjectId;
+}
+/**
+ * @param subProjectId the subProjectId to set
+ */
+public void setSubProjectId(Integer subProjectId) {
+	this.subProjectId = subProjectId;
+}
+
+}
+
+
+--component
+
+package report;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class TextRange {
+private Integer startLine;
+private Integer endLine;
+private Integer startOffset;
+private Integer endOffset;
+/**
+ * @return the startLine
+ */
+public Integer getStartLine() {
+	return startLine;
+}
+/**
+ * @param startLine the startLine to set
+ */
+public void setStartLine(Integer startLine) {
+	this.startLine = startLine;
+}
+/**
+ * @return the endLine
+ */
+public Integer getEndLine() {
+	return endLine;
+}
+/**
+ * @param endLine the endLine to set
+ */
+public void setEndLine(Integer endLine) {
+	this.endLine = endLine;
+}
+/**
+ * @return the startOffset
+ */
+public Integer getStartOffset() {
+	return startOffset;
+}
+/**
+ * @param startOffset the startOffset to set
+ */
+public void setStartOffset(Integer startOffset) {
+	this.startOffset = startOffset;
+}
+/**
+ * @return the endOffset
+ */
+public Integer getEndOffset() {
+	return endOffset;
+}
+/**
+ * @param endOffset the endOffset to set
+ */
+public void setEndOffset(Integer endOffset) {
+	this.endOffset = endOffset;
+}
+
+}
+
+
+textrange -----
+
+
